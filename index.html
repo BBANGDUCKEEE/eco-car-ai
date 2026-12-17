@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>친환경차 예측 교실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: graph-paper chart on the left, numbered lesson steps on the right; stacks on phones */
+:root {
+  --paper: #f4f8fc;
+  --card: #ffffff;
+  --ink: #1d2a3a;
+  --muted: #5b6b80;
+  --grid: #d6e3f0;
+  --grid-strong: #a9bfd6;
+  --data: #e0322b;
+  --kid: #f08a00;
+  --ai: #2f5bea;
+  --curve: #12946a;
+  --actual: #7a3fd1;
+  --resid: #e0322b;
+  --chip: #e8f0fa;
+  --line: #d3dfec;
+  --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1722; --card: #172231; --ink: #e8eef6; --muted: #9db0c6;
+    --grid: #22324a; --grid-strong: #3b5374; --data: #ff5a52; --kid: #ffa733;
+    --ai: #7d9bff; --curve: #3fd39d; --actual: #b98bff; --resid: #ff6b63;
+    --chip: #1f2e42; --line: #2a3c55; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1722; --card: #172231; --ink: #e8eef6; --muted: #9db0c6;
+  --grid: #22324a; --grid-strong: #3b5374; --data: #ff5a52; --kid: #ffa733;
+  --ai: #7d9bff; --curve: #3fd39d; --actual: #b98bff; --resid: #ff6b63;
+  --chip: #1f2e42; --line: #2a3c55; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px;
+}
+header { display: grid; gap: 6px; }
+.eyebrow { font-size: 14px; letter-spacing: .04em; color: var(--muted); font-weight: 500; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--data); }
+.lead { margin: 0; color: var(--muted); max-width: 62ch; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.chartbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+@media (min-width: 901px) { .chartbox { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); } }
+svg#chart { width: 100%; height: auto; display: block; user-select: none; }
+.handle { touch-action: none; }
+svg text { font-family: var(--font-body); fill: var(--ink); }
+.handle { cursor: grab; }
+.handle:active { cursor: grabbing; }
+
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.legend li { display: flex; align-items: center; gap: 8px; background: var(--chip); border-radius: 10px; padding: 8px 10px; font-size: 14px; min-width: 0; }
+.legend li.off { opacity: .4; }
+.legend .sw { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.legend .nm { flex: 1; min-width: 0; }
+.legend b { font-family: var(--font-display); font-weight: 400; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.steps { display: grid; gap: 14px; min-width: 0; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tab {
+  font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  border-radius: 10px; padding: 8px 4px; cursor: pointer; display: grid; justify-items: center; line-height: 1.25;
+}
+.tab .n { font-family: var(--font-display); font-size: 22px; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--ai); outline-offset: 2px; }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; }
+.panel h2 { font-family: var(--font-display); font-weight: 400; font-size: 27px; margin: 0; line-height: 1.25; }
+.panel p { margin: 0; }
+.hint { font-size: 15px; color: var(--muted); }
+.big { font-family: var(--font-display); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.big small { font-size: 20px; margin-left: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+input[type="range"] { width: 100%; accent-color: var(--kid); height: 32px; }
+.btn {
+  font: inherit; font-weight: 700; font-size: 16px; border: 0; border-radius: 12px; padding: 12px 18px; cursor: pointer;
+  background: var(--ink); color: var(--paper);
+}
+.btn.ai { background: var(--ai); }
+.btn.curve { background: var(--curve); }
+.btn.actual { background: var(--actual); }
+.views { display: flex; flex-wrap: wrap; gap: 8px; }
+.views a { text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-weight: 700; }
+.views a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+.views a:focus-visible { outline: 3px solid var(--ai); outline-offset: 2px; }
+.view { display: grid; gap: 22px; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fields label, .field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.num { font: inherit; font-size: 20px; width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--grid-strong); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.field .num { max-width: 140px; }
+.sample { background: var(--chip); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+svg#lChart { width: 100%; height: auto; display: block; }
+.blocks { margin: 0; padding-left: 22px; }
+.trows { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.trow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; align-items: end; }
+.trow label { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
+.trow .num { font-size: 17px; padding: 6px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn[disabled] { opacity: .45; cursor: default; }
+.meter { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.meter div { background: var(--chip); border-radius: 10px; padding: 10px 12px; }
+.meter span { display: block; font-size: 13px; color: var(--muted); }
+.meter b { font-family: var(--font-display); font-weight: 400; font-size: 26px; font-variant-numeric: tabular-nums; }
+.feedback { font-weight: 700; }
+.idea { border-left: 4px solid var(--ai); padding: 4px 0 4px 12px; }
+.idea.green { border-color: var(--curve); }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+
+table.cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 16px; }
+table.cmp th, table.cmp td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; }
+table.cmp th { font-size: 13px; color: var(--muted); font-weight: 500; }
+table.cmp tr.best td { font-weight: 700; }
+.tablewrap { overflow-x: auto; }
+ol.q { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+
+details.teacher { background: var(--card); border: 1px dashed var(--grid-strong); border-radius: 14px; padding: 14px 18px; }
+details.teacher summary { cursor: pointer; font-weight: 700; }
+details.teacher ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; color: var(--muted); max-width: 75ch; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <nav class="views" aria-label="활동 고르기">
+    <a href="#car" data-view="car" aria-current="page">활동 1 · 친환경차 예측</a>
+    <a href="#light" data-view="light">활동 2 · 창가 전등 끄는 시각</a>
+  </nav>
+  <div class="view" id="view-car">
+  <header>
+    <div class="eyebrow">4학년 수학 · 꺾은선그래프 × 인공지능</div>
+    <h1>2023년 <em>친환경 자동차</em>는 몇 대일까?</h1>
+    <p class="lead">내 눈으로 예측하고, 직접 직선을 그어 보고, AI가 어떻게 배우는지 지켜본 뒤 실제 값과 비교해요.</p>
+  </header>
+
+  <div class="main">
+    <section class="chartbox" aria-label="연도별 친환경 자동차 수 그래프">
+      <svg id="chart" viewBox="0 0 660 440" role="img" aria-label="2018년부터 2022년까지 친환경 자동차 수 꺾은선그래프">
+        <g id="static"></g>
+        <g id="dyn"></g>
+        <g id="handles"></g>
+      </svg>
+      <ul class="legend" id="legend"></ul>
+    </section>
+
+    <section class="steps">
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab" role="tab" id="tab-1" data-step="1"><span class="n">1</span>내 예측</button>
+        <button class="tab" role="tab" id="tab-2" data-step="2"><span class="n">2</span>직선 긋기</button>
+        <button class="tab" role="tab" id="tab-3" data-step="3"><span class="n">3</span>AI 학습</button>
+        <button class="tab" role="tab" id="tab-4" data-step="4"><span class="n">4</span>정답 비교</button>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="panel" data-panel="1">
+        <h2>내 눈으로 예측하기</h2>
+        <p>그래프를 보고 2023년의 친환경 자동차 수를 예상해 보세요. 슬라이더를 움직이면 그래프에 주황색 별이 찍혀요.</p>
+        <div class="big" id="guessOut">180<small>만 대</small></div>
+        <input type="range" id="guess" min="150" max="260" step="1" value="180" aria-label="2023년 예상 자동차 수(만 대)">
+        <div class="row">
+          <button class="btn ghost" id="diffBtn" aria-pressed="false">해마다 늘어난 수 보기</button>
+        </div>
+        <p class="hint">힌트: 1년마다 몇 만 대씩 늘었나요? 늘어난 수가 어떻게 변하고 있나요?</p>
+        <div class="nav"><span></span><button class="btn" data-go="2">다음: 직선 긋기 →</button></div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="panel" data-panel="2" hidden>
+        <h2>가장 잘 맞는 직선 긋기</h2>
+        <p>주황색 <b>동그라미 손잡이 두 개</b>를 위아래로 끌어서 다섯 점에 가장 가까이 지나가는 직선을 만들어 보세요.</p>
+        <p class="hint">빨간 점선은 점과 직선 사이의 거리예요. 거리를 모두 더한 값이 작을수록 잘 맞는 직선이에요.</p>
+        <div class="meter">
+          <div><span>거리의 합</span><b id="kidErr">0</b> 만 대</div>
+          <div><span>내 직선의 2023년 값</span><b id="kidPred">0</b> 만 대</div>
+        </div>
+        <p class="feedback" id="kidFeedback"></p>
+        <div class="nav"><button class="btn ghost" data-go="1">← 이전</button><button class="btn" data-go="3">다음: AI 학습 →</button></div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="panel" data-panel="3" hidden>
+        <h2>AI가 직선을 배우는 모습</h2>
+        <p>컴퓨터도 여러분이 한 일과 똑같이 해요. 내가 그은 직선에서 시작해서 거리가 줄어드는 쪽으로 직선을 <b>조금씩, 여러 번</b> 고쳐요.</p>
+        <div class="idea">이렇게 데이터를 보고 스스로 고쳐 나가는 것을 <b>머신러닝(기계 학습)</b>이라고 해요. 점들에 가장 잘 맞는 직선을 찾는 방법은 <b>선형 회귀</b>라고 불러요.</div>
+        <div class="row">
+          <button class="btn ai" id="trainBtn">AI 학습 시작</button>
+          <button class="btn ghost" id="resetAi">처음부터 다시</button>
+        </div>
+        <div class="meter">
+          <div><span>고친 횟수</span><b id="iter">0</b> 번</div>
+          <div><span>거리의 합</span><b id="aiErr">–</b> 만 대</div>
+          <div><span>AI 직선의 2023년 값</span><b id="aiPred">–</b> 만 대</div>
+        </div>
+        <p class="hint" id="aiNote">AI는 멀리 떨어진 점을 특히 더 신경 쓰도록 배워요. 그래서 거리의 합이 내 직선과 조금 다를 수 있어요.</p>
+        <div class="idea green" id="curveBox" hidden>
+          <p>그런데 점들이 일직선으로 놓여 있나요? 위로 <b>휘어지며</b> 올라가는 것 같기도 해요. AI에게 직선 대신 휘어진 선으로 배우게 하면 어떨까요?</p>
+          <div class="row" style="margin-top:10px"><button class="btn curve" id="curveBtn">휘어진 선으로 학습하기</button></div>
+        </div>
+        <div class="nav"><button class="btn ghost" data-go="2">← 이전</button><button class="btn" data-go="4">다음: 정답 비교 →</button></div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="panel" data-panel="4" hidden>
+        <h2>실제 값과 비교하기</h2>
+        <p>2023년 말 우리나라의 실제 친환경 자동차 수는 몇 대였을까요?</p>
+        <div class="row"><button class="btn actual" id="revealBtn">실제 2023년 값 보기</button></div>
+        <div id="result" hidden>
+          <div class="big" style="color:var(--actual)">약 212<small>만 대</small></div>
+          <div class="tablewrap">
+            <table class="cmp">
+              <thead><tr><th>누구의 예측</th><th>2023년 예측</th><th>실제와의 차이</th></tr></thead>
+              <tbody id="cmpBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <h2 style="font-size:22px">함께 생각해 봐요</h2>
+        <ol class="q">
+          <li>AI 직선의 예측은 왜 실제보다 작게 나왔을까요?</li>
+          <li>AI가 잘 예측하려면 무엇이 중요할까요? (데이터의 모양, 선의 종류)</li>
+          <li>이 방법으로 2040년의 자동차 수도 맞힐 수 있을까요? 왜 그렇게 생각하나요?</li>
+          <li>AI의 예측을 그대로 믿어도 될까요? 사람은 무엇을 해야 할까요?</li>
+        </ol>
+        <div class="nav"><button class="btn ghost" data-go="3">← 이전</button><span></span></div>
+      </div>
+    </section>
+  </div>
+
+  <details class="teacher">
+    <summary>선생님 참고</summary>
+    <ul>
+      <li>2018~2022년 값은 교과서 그래프에서 읽은 값입니다: 46, 60, 82, 116, 159(만 대).</li>
+      <li>실제 2023년 값은 212만 290대(하이브리드·전기·수소차, 2023년 말 누적)입니다. 국토교통부 발표를 보도한 뉴데일리 2024년 1월 19일 기사 기준입니다.</li>
+      <li>AI 직선은 최소제곱 선형 회귀(경사하강법 애니메이션)로, 2023년 예측은 약 177만 대입니다. 휘어진 선은 2차 다항 회귀로, 약 212만 대를 예측합니다.</li>
+      <li>4학년 수준에서는 식이나 기울기를 다루지 않고 "점들에 가장 가까운 선"이라는 직관과 "AI는 정해 준 모양의 선만 배운다"는 점을 중심으로 이야기하면 좋습니다.</li>
+      <li>교과서 그래프에는 물결선(≈)이 있어 변화가 더 가팔라 보입니다. 이 페이지는 0부터 그려서 비교해 볼 수 있습니다.</li>
+    </ul>
+  </details>
+  </div>
+
+  <div class="view" id="view-light" hidden>
+    <header>
+      <div class="eyebrow">마이크로비트 빛 센서 × 인공지능</div>
+      <h1>아침 <em>몇 시부터</em> 창가 전등을 꺼도 될까?</h1>
+      <p class="lead">등교 무렵부터 창가의 밝기를 기록하고, 아직 오지 않은 시각에 언제 충분히 밝아질지 사람과 AI가 예측한 뒤 확인해요.</p>
+    </header>
+    <div class="main">
+      <section class="chartbox" aria-label="시각별 창가 밝기 그래프">
+        <svg id="lChart" viewBox="0 0 660 440" role="img" aria-label="아침 시각에 따른 창가 밝기 꺾은선그래프"></svg>
+        <ul class="legend" id="lLegend"></ul>
+      </section>
+      <section class="steps">
+        <div class="panel">
+          <h2>1. 기록한 밝기 입력하기</h2>
+          <p class="sample" id="lSample"><b>지금은 예시 값이에요.</b> 우리 반 기록으로 바꿔 주세요.</p>
+          <div class="trows" id="lRows"></div>
+          <p class="hint">빈 줄은 계산에서 빠져요. 빛 센서 값은 0(어두움)부터 255(밝음)까지의 비교용 숫자예요.</p>
+          <p class="feedback" id="lWarn" role="status"></p>
+          <div class="row"><button class="btn ghost" id="lClear">값 비우고 우리 반 기록 넣기</button><button class="btn ghost" id="lExample">예시 값 보기</button></div>
+        </div>
+        <div class="panel">
+          <h2>2. 기준 밝기 정하기</h2>
+          <p>전등을 끄고 칠판과 책의 글씨가 잘 보이는 밝기를 함께 찾아요. 그래프에 점선으로 표시돼요.</p>
+          <label class="field" for="lLimit">이 밝기 이상이면 창가 전등 끄기<input class="num" id="lLimit" type="number" inputmode="numeric" min="1" max="254" step="1"></label>
+        </div>
+        <div class="panel">
+          <h2>3. 몇 시에 기준을 넘을지 예측하기</h2>
+          <p>그래프의 흐름을 보고 정해요. 기준선 위에 주황색 별이 찍혀요.</p>
+          <div class="big" id="lGuessOut"></div>
+          <input type="range" id="lGuess" step="1" aria-label="기준을 넘을 시각 예측">
+        </div>
+        <div class="panel">
+          <h2>4. AI 학습시키기</h2>
+          <p>지금까지의 기록으로 AI가 선을 배우고, 그 선이 기준선과 만나는 시각을 예측해요.</p>
+          <div class="row"><button class="btn ai" id="lTrain">직선 AI 학습</button><button class="btn curve" id="lCurveBtn">휘어진 선 AI 학습</button></div>
+          <p class="hint" id="lIter" role="status"></p>
+        </div>
+        <div class="panel">
+          <h2>5. 실제 시각으로 확인하기</h2>
+          <label class="field" for="lActual">실제로 기준을 넘은 시각<input class="num" id="lActual" type="time" step="60"></label>
+          <div class="tablewrap" id="lResult" hidden><table class="cmp"><thead><tr><th>누구의 예측</th><th>예측 시각</th><th>실제와의 차이</th></tr></thead><tbody id="lCmp"></tbody></table></div>
+          <p class="hint">그날 남은 기록이나 다음 날 기록에서 기준을 처음 넘은 시각을 넣어요. 날씨가 다른 날이면 결과도 달라져요.</p>
+        </div>
+        <div class="panel">
+          <h2>6. 안내 자료에 적을 문장</h2>
+          <p class="big" id="lPlan" style="font-size:28px;line-height:1.3"></p>
+          <div class="idea">하루 기록으로 만든 예측이에요. 흐린 날이나 블라인드를 내린 날에도 맞을까요? 여러 날 기록하면 예측이 나아질까요?</div>
+        </div>
+      </section>
+    </div>
+    <details class="teacher">
+      <summary>선생님 참고: 기록 방법과 메이크코드 블록</summary>
+      <ul>
+        <li>남동쪽 창은 오전에 빛이 많이 들어와요. 직사광선이 닿지 않는 창가 책상 위에 두고, 기록하는 동안 전등은 끄고 블라인드 상태를 바꾸지 않아요.</li>
+        <li>먼저 하루 종일 기록해서 밝기가 크게 오르는 시간대를 찾아요. 등교 전에 이미 기준을 넘는다면 흐린 날을 고르거나 질문을 바꿔요.</li>
+        <li>자동 기록기: 시작하면 빛 센서를 한 번 읽어 켜 두고(첫 값은 0) 화면을 지워요. 반복 간격 블록으로 5분마다 빛 센서 값을 데이터 로거에 기록해요.</li>
+        <li>데이터 로거의 시간 기록은 시작 후 지난 시간이에요. 기록을 시작한 시각을 적어 두고 더해서 실제 시각으로 바꿔요.</li>
+        <li>직선은 최소제곱 선형 회귀(경사하강법 애니메이션), 휘어진 선은 2차 다항 회귀예요. 기록 범위 밖은 추정이므로 멀리 갈수록 믿기 어려워요.</li>
+        <li>입력값은 이 기기의 브라우저에만 저장되며 다른 기기로 전송되지 않아요.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DATA = [46, 60, 82, 116, 159];
+  const YEARS = [2018, 2019, 2020, 2021, 2022, 2023];
+  const ACTUAL = 212;
+  const NS = "http://www.w3.org/2000/svg";
+  const L = 70, R = 640, T = 42, B = 386, YMAX = 250, XMIN = -0.6, XMAX = 5.6;
+  const xPx = i => L + (i - XMIN) / (XMAX - XMIN) * (R - L);
+  const yPx = v => B - v / YMAX * (B - T);
+  const pxToV = py => Math.max(0, Math.min(YMAX, (B - py) / (B - T) * YMAX));
+  const curve = i => 92.6 + 28.2 * (i - 2) + 5 * (i * i - 4 * i + 2);
+
+  const state = {
+    step: 1, guess: 180, showDiff: false,
+    kid: { a: 40, b: 120 }, kidTouched: false,
+    ai: null, iter: 0, training: false, trained: false,
+    curve: false, reveal: false
+  };
+  const kidAt = i => state.kid.a + (state.kid.b - state.kid.a) * i / 5;
+  const aiAt = i => state.ai.m * (i - 2) + state.ai.c;
+  const errSum = f => DATA.reduce((s, y, i) => s + Math.abs(y - f(i)), 0);
+
+  const svg = document.getElementById("chart");
+  const gStatic = document.getElementById("static");
+  const gDyn = document.getElementById("dyn");
+  const gHandles = document.getElementById("handles");
+  const $ = id => document.getElementById(id);
+
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // Static grid
+  (function drawStatic() {
+    for (let v = 0; v <= YMAX; v += 10) {
+      const major = v % 50 === 0;
+      el("line", { x1: L, x2: R, y1: yPx(v), y2: yPx(v), stroke: major ? "var(--grid-strong)" : "var(--grid)", "stroke-width": major ? 1.2 : 0.8 }, gStatic);
+      if (major) el("text", { x: L - 10, y: yPx(v) + 6, "text-anchor": "end", "font-size": 17 }, gStatic, v);
+    }
+    YEARS.forEach((yr, i) => {
+      el("line", { x1: xPx(i), x2: xPx(i), y1: T, y2: B, stroke: i === 5 ? "var(--grid-strong)" : "var(--grid)", "stroke-width": 1, "stroke-dasharray": i === 5 ? "5 5" : "" }, gStatic);
+      el("text", { x: xPx(i), y: B + 26, "text-anchor": "middle", "font-size": 18, "font-weight": i === 5 ? 700 : 400 }, gStatic, yr + (i === 5 ? "?" : ""));
+    });
+    el("text", { x: 14, y: 16, "font-size": 15 }, gStatic, "(만 대)");
+    el("line", { x1: L, x2: R, y1: B, y2: B, stroke: "var(--ink)", "stroke-width": 1.5 }, gStatic);
+    el("line", { x1: L, x2: L, y1: T, y2: B, stroke: "var(--ink)", "stroke-width": 1.5 }, gStatic);
+  })();
+
+  // Handles (persistent so dragging survives re-render)
+  const handles = {};
+  ["a", "b"].forEach((k) => {
+    const g = el("g", { class: "handle", tabindex: 0, role: "slider", "aria-label": k === "a" ? "직선 왼쪽 손잡이" : "직선 오른쪽 손잡이" }, gHandles);
+    el("circle", { r: 22, fill: "transparent" }, g);
+    el("circle", { r: 11, fill: "var(--card)", stroke: "var(--kid)", "stroke-width": 4 }, g);
+    g.dataset.k = k;
+    handles[k] = g;
+    g.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowUp" ? 2 : e.key === "ArrowDown" ? -2 : 0;
+      if (!d) return;
+      e.preventDefault();
+      state.kid[k] = Math.max(0, Math.min(YMAX, state.kid[k] + d));
+      state.kidTouched = true; render();
+    });
+  });
+
+  let dragging = null;
+  function svgY(evt) {
+    const p = svg.createSVGPoint();
+    p.x = evt.clientX; p.y = evt.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse()).y;
+  }
+  svg.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest(".handle");
+    if (!h || state.training) return;
+    dragging = h.dataset.k;
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    state.kid[dragging] = Math.round(pxToV(svgY(e)));
+    state.kidTouched = true;
+    render();
+  });
+  const endDrag = () => { dragging = null; };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  function polyline(f, from, to, attrs) {
+    const pts = [];
+    for (let i = from; i <= to + 1e-9; i += 0.1) pts.push(xPx(i).toFixed(1) + "," + yPx(f(i)).toFixed(1));
+    return el("polyline", Object.assign({ points: pts.join(" "), fill: "none" }, attrs), gDyn);
+  }
+
+  function render() {
+    gDyn.innerHTML = "";
+    const s = state.step;
+    const showKid = s >= 2;
+    const showAi = !!state.ai && s >= 3;
+    const residF = showAi ? aiAt : (s === 2 ? kidAt : null);
+
+    // residuals
+    if (residF) {
+      DATA.forEach((y, i) => {
+        el("line", { x1: xPx(i), x2: xPx(i), y1: yPx(y), y2: yPx(residF(i)), stroke: "var(--resid)", "stroke-width": 2.5, "stroke-dasharray": "4 4" }, gDyn);
+      });
+    }
+    // curve AI
+    if (state.curve && s >= 3) polyline(curve, -0.3, 5.3, { stroke: "var(--curve)", "stroke-width": 4, opacity: 0.9 });
+    // kid line
+    if (showKid) {
+      el("line", { x1: xPx(-0.4), y1: yPx(kidAt(-0.4)), x2: xPx(5.4), y2: yPx(kidAt(5.4)), stroke: "var(--kid)", "stroke-width": showAi ? 2.5 : 4, opacity: showAi ? 0.45 : 1 }, gDyn);
+    }
+    // AI line
+    if (showAi) {
+      el("line", { x1: xPx(-0.4), y1: yPx(aiAt(-0.4)), x2: xPx(5.4), y2: yPx(aiAt(5.4)), stroke: "var(--ai)", "stroke-width": 4.5 }, gDyn);
+      el("circle", { cx: xPx(5), cy: yPx(aiAt(5)), r: 7, fill: "var(--ai)" }, gDyn);
+    }
+    if (state.curve && s >= 3) el("circle", { cx: xPx(5), cy: yPx(curve(5)), r: 7, fill: "var(--curve)" }, gDyn);
+
+    // data
+    el("polyline", { points: DATA.map((y, i) => xPx(i) + "," + yPx(y)).join(" "), fill: "none", stroke: "var(--data)", "stroke-width": 3 }, gDyn);
+    DATA.forEach((y, i) => {
+      el("circle", { cx: xPx(i), cy: yPx(y), r: 6.5, fill: "var(--ink)" }, gDyn);
+      el("text", { x: xPx(i) - 12, y: yPx(y) - 12, "text-anchor": "end", "font-size": 16, "font-weight": 700 }, gDyn, y);
+    });
+    // differences
+    if (state.showDiff) {
+      for (let i = 0; i < 4; i++) {
+        const d = DATA[i + 1] - DATA[i];
+        const mx = (xPx(i) + xPx(i + 1)) / 2, my = (yPx(DATA[i]) + yPx(DATA[i + 1])) / 2;
+        el("rect", { x: mx - 6, y: my + 2, width: 46, height: 26, rx: 13, fill: "var(--chip)", stroke: "var(--data)" }, gDyn);
+        el("text", { x: mx + 17, y: my + 21, "text-anchor": "middle", "font-size": 16, "font-weight": 700, fill: "var(--data)" }, gDyn, "+" + d);
+      }
+    }
+    // kid guess star
+    star(xPx(5), yPx(state.guess), 13, "var(--kid)");
+    // actual
+    if (state.reveal) {
+      el("circle", { cx: xPx(5), cy: yPx(ACTUAL), r: 10, fill: "var(--actual)", stroke: "var(--card)", "stroke-width": 3 }, gDyn);
+      el("text", { x: xPx(5) - 16, y: yPx(ACTUAL) + 6, "text-anchor": "end", "font-size": 17, "font-weight": 700, fill: "var(--actual)" }, gDyn, "실제 212");
+    }
+
+    // handles
+    ["a", "b"].forEach(k => {
+      const i = k === "a" ? 0 : 5;
+      handles[k].setAttribute("transform", `translate(${xPx(i)},${yPx(state.kid[k])})`);
+      handles[k].style.display = (s === 2 || (s === 3 && !state.ai)) ? "" : "none";
+      handles[k].setAttribute("aria-valuenow", state.kid[k]);
+    });
+
+    renderLegend();
+    renderPanels();
+  }
+
+  function star(cx, cy, r, fill) {
+    const pts = [];
+    for (let k = 0; k < 10; k++) {
+      const rr = k % 2 ? r * 0.45 : r;
+      const a = -Math.PI / 2 + k * Math.PI / 5;
+      pts.push((cx + rr * Math.cos(a)).toFixed(1) + "," + (cy + rr * Math.sin(a)).toFixed(1));
+    }
+    el("polygon", { points: pts.join(" "), fill, stroke: "var(--card)", "stroke-width": 2 }, gDyn);
+  }
+
+  function renderLegend() {
+    const items = [
+      { c: "var(--kid)", n: "내 예측 ★", v: state.guess, on: true },
+      { c: "var(--kid)", n: "내 직선", v: state.step >= 2 ? kidAt(5) : null, on: state.step >= 2 },
+      { c: "var(--ai)", n: "AI 직선", v: state.ai ? aiAt(5) : null, on: !!state.ai },
+      { c: "var(--curve)", n: "AI 휘어진 선", v: state.curve ? curve(5) : null, on: state.curve },
+      { c: "var(--actual)", n: "실제", v: state.reveal ? ACTUAL : null, on: state.reveal }
+    ];
+    $("legend").innerHTML = items.map(it =>
+      `<li class="${it.on ? "" : "off"}"><span class="sw" style="background:${it.c}"></span><span class="nm">${it.n}</span><b>${it.v == null ? "?" : Math.round(it.v)}</b></li>`
+    ).join("");
+  }
+
+  function renderPanels() {
+    document.querySelectorAll("[data-panel]").forEach(p => p.hidden = +p.dataset.panel !== state.step);
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", +t.dataset.step === state.step));
+    $("guessOut").innerHTML = state.guess + "<small>만 대</small>";
+    $("diffBtn").textContent = state.showDiff ? "늘어난 수 숨기기" : "해마다 늘어난 수 보기";
+    $("diffBtn").setAttribute("aria-pressed", state.showDiff);
+
+    const ke = errSum(kidAt);
+    $("kidErr").textContent = Math.round(ke);
+    $("kidPred").textContent = Math.round(kidAt(5));
+    $("kidFeedback").textContent = !state.kidTouched ? "손잡이를 끌어 보세요." :
+      ke <= 45 ? "아주 잘 맞췄어요! 점들 가까이 지나가요." :
+      ke <= 90 ? "좋아요. 조금만 더 줄여 볼까요?" : "아직 점들과 멀어요. 손잡이를 더 움직여 보세요.";
+
+    $("iter").textContent = state.iter;
+    $("aiErr").textContent = state.ai ? Math.round(errSum(aiAt)) : "–";
+    $("aiPred").textContent = state.ai ? Math.round(aiAt(5)) : "–";
+    $("trainBtn").disabled = state.training || state.trained;
+    $("trainBtn").textContent = state.training ? "학습 중…" : state.trained ? "학습 완료" : "AI 학습 시작";
+    $("curveBox").hidden = !state.trained;
+    $("curveBtn").disabled = state.curve;
+    $("curveBtn").textContent = state.curve ? `휘어진 선의 예측: 약 ${Math.round(curve(5))}만 대` : "휘어진 선으로 학습하기";
+
+    $("revealBtn").hidden = state.reveal;
+    $("result").hidden = !state.reveal;
+    if (state.reveal) {
+      const rows = [["내 예측 ★", state.guess], ["내 직선", kidAt(5)]];
+      if (state.ai) rows.push(["AI 직선", aiAt(5)]);
+      if (state.curve) rows.push(["AI 휘어진 선", curve(5)]);
+      const best = Math.min(...rows.map(r => Math.abs(r[1] - ACTUAL)));
+      $("cmpBody").innerHTML = rows.map(([n, v]) => {
+        const d = Math.round(v) - Math.round(ACTUAL);
+        const cls = Math.abs(v - ACTUAL) === best ? "best" : "";
+        return `<tr class="${cls}"><td>${n}${cls ? " 🏅" : ""}</td><td>${Math.round(v)}만 대</td><td>${d === 0 ? "딱 맞음" : (d > 0 ? "+" : "") + d + "만 대"}</td></tr>`;
+      }).join("");
+    }
+  }
+
+  // Training: gradient descent on mean squared error, x centered at 2019→2020
+  function train() {
+    if (state.training || state.trained) return;
+    const m0 = (state.kid.b - state.kid.a) / 5;
+    state.ai = { m: m0, c: state.kid.a + 2 * m0 };
+    state.iter = 0; state.training = true;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lr = 0.045, total = 120;
+    function stepOnce() {
+      let gm = 0, gc = 0;
+      DATA.forEach((y, i) => { const r = y - aiAt(i); gm += -2 * (i - 2) * r / 5; gc += -2 * r / 5; });
+      state.ai.m -= lr * gm; state.ai.c -= lr * gc; state.iter++;
+    }
+    if (reduce) {
+      for (let k = 0; k < total; k++) stepOnce();
+      state.training = false; state.trained = true; render(); return;
+    }
+    (function tick() {
+      stepOnce();
+      render();
+      if (state.iter < total) setTimeout(tick, state.iter < 20 ? 90 : 30);
+      else { state.training = false; state.trained = true; render(); }
+    })();
+  }
+
+  // Wiring
+  $("guess").addEventListener("input", e => { state.guess = +e.target.value; render(); });
+  $("diffBtn").addEventListener("click", () => { state.showDiff = !state.showDiff; render(); });
+  $("trainBtn").addEventListener("click", train);
+  $("resetAi").addEventListener("click", () => {
+    if (state.training) return;
+    Object.assign(state, { ai: null, iter: 0, trained: false, curve: false });
+    render();
+  });
+  $("curveBtn").addEventListener("click", () => { state.curve = true; render(); });
+  $("revealBtn").addEventListener("click", () => { state.reveal = true; render(); });
+  document.querySelectorAll("[data-step],[data-go]").forEach(b => b.addEventListener("click", () => {
+    state.step = +(b.dataset.step || b.dataset.go);
+    render();
+    if (b.dataset.go && window.innerWidth <= 900) document.querySelector(".steps").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  render();
+})();
+
+// Activity 2: morning brightness over time
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEY = "classroom-light-time-v1", N = 8, HORIZON = 180;
+  const example = () => ({
+    rows: [["08:30", "62"], ["08:40", "78"], ["08:50", "97"], ["09:00", "113"], ["09:10", "131"], ["09:20", "146"], ["", ""], ["", ""]],
+    limit: "180", guess: null, actual: "", sample: true
+  });
+  let st = example();
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows) && s.rows.length === N) st = Object.assign(st, s); } catch (e) {}
+  let line = null, quad = null, timer = null, iter = 0;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const toMin = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s).trim()); return m ? +m[1] * 60 + +m[2] : null; };
+  const fmt = t => { t = Math.round(t); const h = Math.floor(t / 60), m = t % 60; return `${h < 12 ? "오전" : "오후"} ${h > 12 ? h - 12 : h}시 ${m}분`; };
+  const hhmm = t => { t = Math.round(t); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  const val = s => { const t = String(s).trim(), n = Number(t); return t !== "" && Number.isFinite(n) && n >= 0 && n <= 255 ? n : null; };
+
+  function points() {
+    const pts = [], warn = [];
+    st.rows.forEach(([t, v], i) => {
+      if (String(t).trim() === "" && String(v).trim() === "") return;
+      const tm = toMin(t), y = val(v);
+      if (tm === null || y === null) { warn.push(`${i + 1}번째 줄의 시각이나 밝기(0~255)를 확인해 주세요.`); return; }
+      pts.push({ t: tm, y });
+    });
+    for (let i = 1; i < pts.length; i++) if (pts[i].t <= pts[i - 1].t) { warn.push("시각이 빠른 것부터 차례로 늘어나게 넣어 주세요."); break; }
+    return { pts, warn };
+  }
+  const center = pts => { const tm = pts.reduce((s, p) => s + p.t, 0) / pts.length; return { tm, xs: pts.map(p => (p.t - tm) / 10) }; };
+  function fitQuad(pts) {
+    const { tm, xs } = center(pts), A = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    xs.forEach((x, i) => { const r = [1, x, x * x]; for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) A[a][b] += r[a] * r[b]; A[a][3] += r[a] * pts[i].y; } });
+    for (let c = 0; c < 3; c++) {
+      let p = c; for (let r = c + 1; r < 3; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      if (Math.abs(A[c][c]) < 1e-9) return null;
+      for (let r = 0; r < 3; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 4; k++) A[r][k] -= f * A[c][k]; }
+    }
+    const k = A.map((r, i) => r[3] / r[i]);
+    return { tm, f: t => { const x = (t - tm) / 10; return k[0] + k[1] * x + k[2] * x * x; } };
+  }
+  const lineF = () => t => line.m * (t - line.tm) / 10 + line.c;
+  function crossing(f, from, limit) {
+    if (f(from) >= limit) return from;
+    for (let t = from; t <= from + HORIZON; t += 0.5) if (f(t) >= limit) return t;
+    return null;
+  }
+  function resetAi() { clearTimeout(timer); timer = null; line = quad = null; iter = 0; $("lIter").textContent = ""; }
+
+  $("lRows").innerHTML = Array.from({ length: N }, (_, i) =>
+    `<div class="trow"><label for="lt${i}">${i + 1}<input class="num" type="time" step="60" id="lt${i}" aria-label="${i + 1}번째 기록 시각"></label><input class="num" type="number" inputmode="numeric" min="0" max="255" step="1" id="lv${i}" aria-label="${i + 1}번째 밝기"></div>`).join("");
+
+  function fill() {
+    st.rows.forEach((r, i) => { $("lt" + i).value = r[0]; $("lv" + i).value = r[1]; });
+    $("lLimit").value = st.limit; $("lActual").value = st.actual;
+  }
+
+  function draw() {
+    const { pts, warn } = points(), ok = pts.length >= 3 && !warn.length;
+    const limit = val(st.limit), actual = toMin(st.actual);
+    const last = pts.length ? pts[pts.length - 1].t : 540, first = pts.length ? pts[0].t : 510;
+    if (st.guess === null || st.guess < last) st.guess = last + 30;
+    $("lGuess").min = last; $("lGuess").max = last + HORIZON; $("lGuess").value = st.guess;
+    const fl = line ? lineF() : null, fq = quad ? quad.f : null;
+    const cl = fl && limit !== null && !timer ? crossing(fl, last, limit) : null;
+    const cq = fq && limit !== null ? crossing(fq, last, limit) : null;
+    const marks = [last + 40, st.guess + 15].concat(cl ? [cl + 15] : [], cq ? [cq + 15] : [], actual !== null ? [actual + 15] : []);
+    const x0 = first - 5, x1 = Math.min(Math.max(...marks), last + HORIZON);
+    const L = 70, R = 635, T = 42, B = 375;
+    const px = t => L + (t - x0) / (x1 - x0) * (R - L), py = y => B - Math.max(-20, Math.min(275, y)) / 260 * (B - T);
+    const span = x1 - x0, step = span <= 100 ? 10 : span <= 200 ? 30 : 60;
+    let h = `<defs><clipPath id="lClip"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs>`;
+    for (let v = 0; v <= 250; v += 50) h += `<line x1="${L}" x2="${R}" y1="${py(v)}" y2="${py(v)}" stroke="var(--grid${v === 0 ? "-strong" : ""})"/><text x="${L - 10}" y="${py(v) + 6}" text-anchor="end" font-size="17">${v}</text>`;
+    for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) h += `<line x1="${px(t)}" x2="${px(t)}" y1="${T}" y2="${B}" stroke="var(--grid)"/><text x="${px(t)}" y="${B + 26}" text-anchor="middle" font-size="16">${hhmm(t)}</text>`;
+    h += `<text x="10" y="20" font-size="15">(밝기 값)</text><text x="${(L + R) / 2}" y="432" text-anchor="middle" font-size="16">시각</text>`;
+    if (pts.length) h += `<rect x="${px(last)}" y="${T}" width="${R - px(last)}" height="${B - T}" fill="var(--chip)" opacity=".55"/><text x="${px(last) + 8}" y="${T + 20}" font-size="15">아직 오지 않은 시간</text>`;
+    if (limit !== null) h += `<line x1="${L}" x2="${R}" y1="${py(limit)}" y2="${py(limit)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 6"/><text x="${L + 8}" y="${py(limit) - 8}" font-size="16" font-weight="700">기준 ${limit}</text>`;
+    const path = (f, color) => { let p = ""; for (let t = x0; t <= x1 + 0.01; t += (x1 - x0) / 120) p += px(t).toFixed(1) + "," + py(f(t)).toFixed(1) + " "; h += `<polyline points="${p}" fill="none" stroke="${color}" stroke-width="4" clip-path="url(#lClip)"/>`; };
+    const mark = (t, color) => { if (t !== null && limit !== null) h += `<circle cx="${px(t)}" cy="${py(limit)}" r="8" fill="${color}" stroke="var(--card)" stroke-width="2"/>`; };
+    if (fq) path(fq, "var(--curve)");
+    if (fl) path(fl, "var(--ai)");
+    if (pts.length) h += `<polyline points="${pts.map(p => px(p.t) + "," + py(p.y)).join(" ")}" fill="none" stroke="var(--data)" stroke-width="3"/>`;
+    pts.forEach(p => { h += `<circle cx="${px(p.t)}" cy="${py(p.y)}" r="6" fill="var(--ink)"/>`; });
+    if (pts.length) { const p = pts[pts.length - 1]; h += `<text x="${px(p.t) - 8}" y="${py(p.y) - 12}" text-anchor="end" font-size="16" font-weight="700">${p.y}</text>`; }
+    mark(cl, "var(--ai)"); mark(cq, "var(--curve)");
+    if (limit !== null) { let s = ""; for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 13, a = -Math.PI / 2 + k * Math.PI / 5; s += (px(st.guess) + r * Math.cos(a)) + "," + (py(limit) + r * Math.sin(a)) + " "; } h += `<polygon points="${s}" fill="var(--kid)" stroke="var(--card)" stroke-width="2"/>`; }
+    if (actual !== null && limit !== null && actual >= x0 && actual <= x1) { h += `<line x1="${px(actual)}" x2="${px(actual)}" y1="${T}" y2="${B}" stroke="var(--actual)" stroke-width="2.5"/>`; mark(actual, "var(--actual)"); }
+    $("lChart").innerHTML = h;
+
+    const legend = [["--kid", "내 예측 ★", st.guess], ["--ai", "직선 AI", line && !timer ? cl : undefined], ["--curve", "휘어진 선 AI", quad ? cq : undefined], ["--actual", "실제", actual]];
+    $("lLegend").innerHTML = legend.map(([c, n, t]) => `<li class="${t === undefined || (n === "실제" && t === null) ? "off" : ""}"><span class="sw" style="background:var(${c})"></span><span class="nm">${n}</span><b>${t === undefined || (n === "실제" && t === null) ? "?" : t === null ? "닿지 않음" : hhmm(t)}</b></li>`).join("");
+
+    $("lSample").hidden = !st.sample;
+    $("lExample").hidden = st.rows.some(r => r[0] !== "" || r[1] !== "") && !st.sample;
+    $("lGuessOut").textContent = fmt(st.guess);
+    if (pts.length < 3 && !warn.length) warn.push("시각과 밝기를 세 줄 이상 넣어 주세요.");
+    if (pts.some(p => p.y === 255)) warn.push("255는 센서의 최댓값이에요. 직사광선이 닿지 않는 곳에서 다시 기록해 주세요.");
+    if (limit === null) warn.push("기준 밝기를 1부터 254까지의 수로 넣어 주세요.");
+    else if (pts.length && pts[pts.length - 1].y >= limit) warn.push("마지막 기록이 이미 기준 이상이에요. 더 이른 시각의 기록만 넣고 예측해 보세요.");
+    if (st.actual !== "" && actual === null) warn.push("실제 시각을 확인해 주세요.");
+    $("lWarn").textContent = warn.join(" ");
+    $("lTrain").disabled = !ok || !!line; $("lTrain").textContent = timer ? "학습 중…" : line ? "직선 학습 완료" : "직선 AI 학습";
+    $("lCurveBtn").disabled = !ok || !!quad; $("lCurveBtn").textContent = quad ? "휘어진 선 학습 완료" : "휘어진 선 AI 학습";
+    if (!timer && line) $("lIter").textContent = `직선을 ${iter}번 고쳐서 배웠어요.` + (cl === null ? " 이 직선은 3시간 안에 기준에 닿지 않아요." : "") + (quad && cq === null ? " 휘어진 선은 3시간 안에 기준에 닿지 않아요." : "");
+    else if (!timer && quad && cq === null) $("lIter").textContent = "휘어진 선은 3시간 안에 기준에 닿지 않아요.";
+
+    const show = actual !== null && !timer;
+    $("lResult").hidden = !show;
+    if (show) {
+      const rows = [["내 예측 ★", st.guess]];
+      if (line) rows.push(["직선 AI", cl]);
+      if (quad) rows.push(["휘어진 선 AI", cq]);
+      const diffs = rows.filter(r => r[1] !== null).map(r => Math.abs(Math.round(r[1]) - actual)), best = diffs.length ? Math.min(...diffs) : null;
+      $("lCmp").innerHTML = rows.map(([n, t]) => {
+        if (t === null) return `<tr><td>${n}</td><td>닿지 않음</td><td>–</td></tr>`;
+        const d = Math.round(t) - actual, win = Math.abs(d) === best;
+        return `<tr class="${win ? "best" : ""}"><td>${n}${win ? " (가장 가까움)" : ""}</td><td>${hhmm(t)}</td><td>${d === 0 ? "같음" : (d > 0 ? d + "분 늦게" : -d + "분 일찍")}</td></tr>`;
+      }).join("");
+    }
+    $("lPlan").textContent = actual !== null ? `맑은 날 ${fmt(actual)}부터 창가 전등 끄기` : "실제 시각을 확인하면 여기에 문장이 나와요.";
+  }
+
+  for (let i = 0; i < N; i++) {
+    $("lt" + i).addEventListener("input", e => { st.rows[i][0] = e.target.value; st.sample = false; resetAi(); save(); draw(); });
+    $("lv" + i).addEventListener("input", e => { st.rows[i][1] = e.target.value; st.sample = false; resetAi(); save(); draw(); });
+  }
+  $("lLimit").addEventListener("input", e => { st.limit = e.target.value; save(); draw(); });
+  $("lGuess").addEventListener("input", e => { st.guess = +e.target.value; save(); draw(); });
+  $("lActual").addEventListener("input", e => { st.actual = e.target.value; save(); draw(); });
+  $("lClear").addEventListener("click", () => { resetAi(); st = Object.assign(example(), { rows: Array.from({ length: N }, () => ["", ""]), sample: false }); save(); fill(); draw(); $("lt0").focus(); });
+  $("lExample").addEventListener("click", () => { resetAi(); st = example(); save(); fill(); draw(); });
+  $("lCurveBtn").addEventListener("click", () => { quad = fitQuad(points().pts); draw(); });
+  $("lTrain").addEventListener("click", () => {
+    const pts = points().pts, { tm, xs } = center(pts);
+    line = { tm, m: 0, c: pts.reduce((s, p) => s + p.y, 0) / pts.length }; iter = 0;
+    function step() {
+      let gm = 0, gc = 0;
+      xs.forEach((x, i) => { const r = pts[i].y - (line.m * x + line.c); gm += x * r; gc += r; });
+      line.m += 0.06 * gm / pts.length; line.c += 0.06 * gc / pts.length; iter++;
+    }
+    const done = () => { while (iter < 150) step(); timer = null; draw(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    (function tick() {
+      step(); $("lIter").textContent = `${iter}번 고치는 중…`;
+      if (iter >= 150) { done(); return; }
+      timer = setTimeout(tick, 25); draw();
+    })();
+  });
+  function route() {
+    const v = location.hash === "#light" ? "light" : "car";
+    $("view-car").hidden = v !== "car"; $("view-light").hidden = v !== "light";
+    document.querySelectorAll("[data-view]").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  window.addEventListener("hashchange", route);
+  fill(); draw(); route();
+})();
+</script>
